@@ -1,0 +1,27 @@
+name: mpdev-api-gateway
+
+services:
+  gateway:
+    image: ghcr.io/mjerta/mpdev-api-gateway:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      args:
+        PORT: ${PORT:-8765}
+    container_name: mpdev-api-gateway
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: ${PORT:-8765}
+      SERVER_PORT: ${PORT:-8765}
+      GATEWAY_DB_URL: jdbc:postgresql://gateway-db:5432/${POSTGRES_DB:-pm_gateway_auth}
+      GATEWAY_DB_USERNAME: ${POSTGRES_USER:-pm_gateway_auth}
+      GATEWAY_DB_PASSWORD: ${POSTGRES_PASSWORD:-pm_gateway_auth}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m}
+    networks:
+      - nginx-network
+    mem_limit: 512m
+
+networks:
+  nginx-network:
+    external: true

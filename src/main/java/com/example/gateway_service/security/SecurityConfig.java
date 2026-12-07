@@ -55,6 +55,36 @@ public class SecurityConfig {
 
     AuthenticationSuccessHandler successHandler = (request, response, authentication) -> {
       String token = jwtTokenService.generateToken(authentication);
+
+      // Terminal login flow: redirect back to the trusted origin with token in fragment.
+      jakarta.servlet.http.Cookie[] cookies = request.getCookies();
+      if (cookies != null) {
+        for (jakarta.servlet.http.Cookie cookie : cookies) {
+          if (com.example.gateway_service.controllers.TerminalAuthController.RETURN_COOKIE.equals(cookie.getName())) {
+            String decoded = com.example.gateway_service.controllers.TerminalAuthController.decode(cookie.getValue());
+            // clear cookie
+            jakarta.servlet.http.Cookie clear = new jakarta.servlet.http.Cookie(
+                com.example.gateway_service.controllers.TerminalAuthController.RETURN_COOKIE, "");
+            clear.setPath("/");
+            clear.setMaxAge(0);
+            clear.setHttpOnly(true);
+            clear.setSecure(request.isSecure());
+            response.addCookie(clear);
+
+            if (decoded != null) {
+              try {
+                String safeReturn = com.example.gateway_service.controllers.TerminalAuthController.validateReturnTo(decoded);
+                String redirect = safeReturn + "#access_token=" + java.net.URLEncoder.encode(token, java.nio.charset.StandardCharsets.UTF_8);
+                response.sendRedirect(redirect);
+                return;
+              } catch (Exception ignored) {
+                // fall through to default behavior
+              }
+            }
+          }
+        }
+      }
+
       HttpSession session = request.getSession(false);
       boolean testUiLogin = session != null
           && Boolean.TRUE.equals(session.getAttribute(TestUiLoginKey.SESSION_FLAG.value()));
@@ -87,11 +117,12 @@ public class SecurityConfig {
         .csrf(csrf -> csrf.disable())
         .cors(cors -> {
         })
-        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
         .authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.GET, "/login").permitAll()
             .requestMatchers("/oauth2/**").permitAll()
             .requestMatchers("/test-ui/**").permitAll()
+            .requestMatchers("/auth/terminal/**").permitAll()
             .requestMatchers("/actuator/**").permitAll()
             .requestMatchers("/error").permitAll()
             .requestMatchers(HttpMethod.GET, "/project-manager-backend/actuator/**").permitAll()

@@ -156,6 +156,7 @@ public class SecurityConfig {
         "https://terminal.mpdev.nl",
         "https://mpdev.nl",
         "https://www.mpdev.nl",
+        "https://tunnel.mpdev.nl",
         "https://*.trycloudflare.com"));
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin"));
